@@ -1932,7 +1932,7 @@ function buildRoofClip(P){
     if(P.side==='both'||(P.side==='out'&&s>0)||(P.side==='in'&&s<0)){
       // krogen sidder direkte på benets yderside (overlapper benet 0,4 mm), så der ikke er mellemrum
       const t2=Math.max(P.t,2),y0=-Lg*P.hpos,ov=0.4;
-      if(P.htype==='clip'){const rm=P.cd/2+0.2+t2/2,cx=xo+s*(rm+t2/2-ov),cy=y0-P.drop-rm,op=P.open*DEG,oc=s>0?-45*DEG:225*DEG;
+      if(P.htype==='clip'){const rm=P.cd/2+0.2+t2/2,cx=xo+s*(rm+t2/2-ov),cy=y0-P.drop-rm,op=P.open*DEG,oc=s>0?45*DEG:135*DEG;
         const ring=[];ring.push([cx+rm*Math.cos(oc+op/2),cy+rm*Math.sin(oc+op/2)]);arcPts(ring,cx,cy,rm,oc+op/2,oc+2*Math.PI-op/2,64);
         extrude(o,stroke2(ring,t2),[],0,w,MAP_Z);
         // ringen limes fast på benet med en flad tap
