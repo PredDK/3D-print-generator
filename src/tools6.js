@@ -49,12 +49,12 @@ function buildRoofClip(P){
     if(P.side==='both'||(P.side==='out'&&s>0)||(P.side==='in'&&s<0)){
       // krogen sidder direkte på benets yderside (overlapper benet 0,4 mm), så der ikke er mellemrum
       const t2=Math.max(P.t,2),y0=-Lg*P.hpos,ov=0.4;
-      if(P.htype==='clip'){const rm=P.cd/2+0.2+t2/2,cx=xo+s*(rm+t2/2-ov),cy=y0-P.drop-rm,op=P.open*DEG,oc=s>0?45*DEG:135*DEG;
+      if(P.htype==='clip'){const rm=P.cd/2+0.2+t2/2,cx=xo+s*(rm+t2/2-ov),cyHi=-t-rm-t2/2,cyLo=-Lg+rm+t2/2,cy=cyLo<=cyHi?Math.min(cyHi,Math.max(cyLo,y0)):(cyHi+cyLo)/2,op=P.open*DEG,oc=s>0?45*DEG:135*DEG;
         const ring=[];ring.push([cx+rm*Math.cos(oc+op/2),cy+rm*Math.sin(oc+op/2)]);arcPts(ring,cx,cy,rm,oc+op/2,oc+2*Math.PI-op/2,64);
         extrude(o,stroke2(ring,t2),[],0,w,MAP_Z);
         // ringen limes fast på benet med en flad tap
         const xa=xo-s*ov,xb=cx-s*rm;extrude(o,[[Math.min(xa,xb),cy-t2/2],[Math.max(xa,xb),cy-t2/2],[Math.max(xa,xb),cy+t2/2],[Math.min(xa,xb),cy+t2/2]],[],0,w,MAP_Z);
-        if(cy-rm-t2/2<-Lg-2.5)warn.push('Ringen går ned under benet – flyt den højere op eller mindsk afstanden.');}
+        if(cyLo>cyHi&&!warn.includes('RING'))warn.push('Benet er kortere end ringen – gør benet længere eller kablet tyndere.');}
       else{const rh=P.hr+t2/2,xs=xo+s*(t2/2-ov),yb=y0-Math.max(P.drop,t2+1),pts=[[xs,y0],[xs,yb]];
         arcPts(pts,xs+s*rh,yb,rh,s>0?Math.PI:0,s>0?2*Math.PI:-Math.PI,24);
         if(P.tip>0.5)pts.push([xs+s*2*rh,yb+P.tip]);
