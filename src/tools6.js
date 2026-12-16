@@ -98,9 +98,12 @@ function buildWindowAdapter(P){
   const cI=[...Array(N)].map((_,k)=>{const a=2*Math.PI*(k+0.5)/N;return [ri*Math.cos(a),ri*Math.sin(a)];});
   const cO=cI.map(([x,y])=>{const l=Math.hypot(x,y);return [x/l*ro,y/l*ro];});
   // snuden: bredden langs u (y-aksen), højden langs v (bøjeretningen)
-  const rI=rectByAngle(W,H,R,N),rO=rectByAngle(W+2*t,H+2*t,R+t,N);
+  // slangens placering langs snudens bredde (0 = midt, ± mod siderne)
+  const offMax=Math.max(0,(W+2*t)/2-ro);let off=P.hoff||0;
+  if(Math.abs(off)>offMax+1e-6){off=Math.sign(off)*offMax;warn.push(`Slangen kan højst flyttes ${f1n(offMax)} mm til siden med den snudebredde.`);}
+  const rI=rectByAngle(W,H,R,N).map(([u,v])=>[u-off,v]),rO=rectByAngle(W+2*t,H+2*t,R+t,N).map(([u,v])=>[u-off,v]);
   // punkterne i rektanglet er byttet om (u=bredde), så de skal pareres med cirklens punkter efter vinkel
-  const angSort=A=>A.slice().sort((p,q)=>Math.atan2(p[1],p[0])-Math.atan2(q[1],q[0]));
+  const angSort=A=>A.slice().sort((p,q)=>Math.atan2(p[1],p[0]+(A===rI||A===rO?off:0))-Math.atan2(q[1],q[0]+(A===rI||A===rO?off:0)));
   const cIs=angSort(cI),cOs=angSort(cO),rIs=angSort(rI),rOs=angSort(rO);
   const shift=Math.max(...cOs.map((p,i)=>Math.hypot(rOs[i][0]-p[0],rOs[i][1]-p[1])),...cIs.map((p,i)=>Math.hypot(rIs[i][0]-p[0],rIs[i][1]-p[1])));
   let Lt=P.tl;if(Lt<shift+1){Lt=Math.ceil(shift+1);warn.push(`Overgangen er gjort ${Lt} mm lang, så den kan printes uden support (højst 45°).`);}
