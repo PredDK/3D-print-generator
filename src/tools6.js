@@ -73,3 +73,59 @@ function buildXmasHook(P){
   for(let i=0;i<n;i++){const cx=(i%cols)*dx-b.mn[0],cy=Math.floor(i/cols)*dy-b.mn[1];print=print.concat(tf(r.o,(x,y,z)=>[x+cx,y+cy,z]));}
   return {tris:print,view:v(r.o),ghost:v(r.g),warn:r.warn,dims:[b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],w],count:n};
 }
+
+// ================= VINDUESADAPTER (aircondition) =================
+// lukket skal ud fra 3D-ringe (yder + inder) med samme antal punkter
+function ringLoft3(o,OR,IR){const t=[],n=OR[0].length;
+  for(let j=0;j+1<OR.length;j++)for(let k=0;k<n;k++){const k1=(k+1)%n;Q(t,OR[j][k],OR[j][k1],OR[j+1][k1],OR[j+1][k]);Q(t,IR[j][k],IR[j+1][k],IR[j+1][k1],IR[j][k1]);}
+  const L=OR.length-1;for(let k=0;k<n;k++){const k1=(k+1)%n;Q(t,OR[0][k],IR[0][k],IR[0][k1],OR[0][k1]);Q(t,OR[L][k],OR[L][k1],IR[L][k1],IR[L][k]);}
+  let v=0;for(let i=0;i<t.length;i+=9)v+=t[i]*(t[i+4]*t[i+8]-t[i+5]*t[i+7])-t[i+1]*(t[i+3]*t[i+8]-t[i+5]*t[i+6])+t[i+2]*(t[i+3]*t[i+7]-t[i+4]*t[i+6]);
+  if(v<0)for(let i=0;i<t.length;i+=9)for(let j=0;j<3;j++){const q=t[i+3+j];t[i+3+j]=t[i+6+j];t[i+6+j]=q;}
+  for(const x of t)o.push(x);}
+// afrundet rektangel med punkter fordelt efter vinkel (så det kan blandes med en cirkel)
+function rectByAngle(w,h,r,N){const out=[];r=Math.max(0,Math.min(r,w/2-0.01,h/2-0.01));
+  for(let k=0;k<N;k++){const a=2*Math.PI*(k+0.5)/N,c=Math.cos(a),s=Math.sin(a);
+    // stråle fra centrum til afrundet rektangel (find afstand ved bisektion)
+    const inside=(x,y)=>{const qx=Math.abs(x)-(w/2-r),qy=Math.abs(y)-(h/2-r);if(qx<=0||qy<=0)return Math.abs(x)<=w/2&&Math.abs(y)<=h/2;return Math.hypot(qx,qy)<=r;};
+    let lo=0,hi=Math.hypot(w,h);for(let i=0;i<40;i++){const m=(lo+hi)/2;if(inside(m*c,m*s))lo=m;else hi=m;}
+    out.push([lo*c,lo*s]);}return out;}
+function buildWindowAdapter(P){
+  const warn=[],o=[],N=P.seg||96,t=P.wt,c=0.3;
+  // slangetilslutning
+  let ri,ro;if(P.wtype==='spigot'){ro=P.hd/2-c;ri=ro-t;}else{ri=P.hd/2+c;ro=ri+t;}
+  if(ri<5)warn.push('Slangetilslutningen er meget lille.');
+  const W=P.sw,H=P.sh,R=Math.min(P.sr,H/2);
+  const cI=[...Array(N)].map((_,k)=>{const a=2*Math.PI*(k+0.5)/N;return [ri*Math.cos(a),ri*Math.sin(a)];});
+  const cO=cI.map(([x,y])=>{const l=Math.hypot(x,y);return [x/l*ro,y/l*ro];});
+  // snuden: bredden langs u (y-aksen), højden langs v (bøjeretningen)
+  const rI=rectByAngle(W,H,R,N),rO=rectByAngle(W+2*t,H+2*t,R+t,N);
+  // punkterne i rektanglet er byttet om (u=bredde), så de skal pareres med cirklens punkter efter vinkel
+  const angSort=A=>A.slice().sort((p,q)=>Math.atan2(p[1],p[0])-Math.atan2(q[1],q[0]));
+  const cIs=angSort(cI),cOs=angSort(cO),rIs=angSort(rI),rOs=angSort(rO);
+  const shift=Math.max(...cOs.map((p,i)=>Math.hypot(rOs[i][0]-p[0],rOs[i][1]-p[1])),...cIs.map((p,i)=>Math.hypot(rIs[i][0]-p[0],rIs[i][1]-p[1])));
+  let Lt=P.tl;if(Lt<shift+1){Lt=Math.ceil(shift+1);warn.push(`Overgangen er gjort ${Lt} mm lang, så den kan printes uden support (højst 45°).`);}
+  // sti: muffe, overgang, snude med 0–2 knæk (bøjes om bredde-aksen)
+  const segs=[{L:P.hl,k:'sock'},{L:Lt,k:'tr'},{L:P.l1,k:'s'}];
+  const nb=P.nb|0,Rb=P.bri+H/2+t;
+  if(nb>=1)segs.push({b:P.a1*DEG,k:'s'},{L:P.l2,k:'s'});
+  if(nb>=2)segs.push({b:P.a2*DEG,k:'s'},{L:P.l3,k:'s'});
+  let pos=[0,0,0],T=[0,0,1],Nn=[1,0,0];const Y=[0,1,0],OR=[],IR=[];
+  const ring=(sec,p,Nv)=>sec.map(([u,v])=>[p[0]+u*Y[0]+v*Nv[0],p[1]+u*Y[1]+v*Nv[1],p[2]+u*Y[2]+v*Nv[2]]);
+  const push=(so,si)=>{OR.push(ring(so,pos,Nn));IR.push(ring(si,pos,Nn));};
+  push(cOs,cIs);
+  for(const g of segs){
+    if(g.L!==undefined){const n=g.k==='tr'?16:1;for(let i=1;i<=n;i++){const f=i/n;pos=[pos[0]+T[0]*g.L/n,pos[1]+T[1]*g.L/n,pos[2]+T[2]*g.L/n];
+        if(g.k==='sock')push(cOs,cIs);else if(g.k==='tr'){const e=f*f*(3-2*f);push(lerpP(cOs,rOs,e),lerpP(cIs,rIs,e));}else push(rOs,rIs);}}
+    else{const n=Math.max(4,Math.ceil(Math.abs(g.b)/(5*DEG))),sg=Math.sign(g.b)||1,ctr=[pos[0]-sg*Nn[0]*Rb,pos[1],pos[2]-sg*Nn[2]*Rb];
+      // knæk mod -N (nedad) for positiv vinkel
+      const T0=T,N0=Nn;for(let i=1;i<=n;i++){const th=g.b*i/n,c=Math.cos(th),s=Math.sin(th);
+        T=[T0[0]*c-N0[0]*s,0,T0[2]*c-N0[2]*s];Nn=[N0[0]*c+T0[0]*s,0,N0[2]*c+T0[2]*s];
+        pos=[ctr[0]+sg*Nn[0]*Rb,0,ctr[2]+sg*Nn[2]*Rb];push(rOs,rIs);}}
+  }
+  ringLoft3(o,OR,IR);
+  const tot=Math.max(P.nb>=1?Math.abs(P.a1):0,P.nb>=2?Math.abs(P.a1+P.a2):0);
+  if(tot>45)warn.push('Knækkene vender snuden mere end 45° – slå support til (kun fra printpladen).');
+  let mnz=Infinity;for(let i=2;i<o.length;i+=3)mnz=Math.min(mnz,o[i]);
+  const b=bboxOf(o);
+  return {tris:o,warn,dims:[b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],b.mx[2]-b.mn[2]],area:{hose:Math.PI*ri*ri,snout:W*H-(4-Math.PI)*R*R},tot,Lt};
+}

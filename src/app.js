@@ -904,6 +904,44 @@ TOOLS.push({id:'jul',name:'Julelys',dl:'Download STL',
    'Print et enkelt eksemplar først og prøv det, før du printer resten.'],
 });
 
+
+// VINDUESADAPTER
+TOOLS.push({id:'vindue',name:'Vindue',dl:'Download STL',
+ init:{},
+ defs:[
+  {note:'Udstødningsadapter til mobil aircondition i et topstyret vindue: slangen sættes på den runde ende, og den flade snude stikkes ud under vinduet. Med knæk kan snuden følge vinduets vinkel, når det står lidt åbent.'},
+  {sec:'Slange'},
+  {k:'wtype',l:'Tilslutning',type:'select',opts:[['socket','Muffe (slangen går i)'],['spigot','Studs (slangen uden på)']],v:'socket'},
+  {k:'hd',l:P=>P.wtype==='socket'?'Slange-endens udvendige diameter':'Slangens indvendige diameter',min:50,max:200,st:0.5,v:150},
+  {k:'hl',l:'Tilslutningens længde',min:10,max:80,st:1,v:40},
+  {sec:'Snude'},
+  {k:'sw',l:'Snudens bredde (indvendig)',min:60,max:400,st:1,v:240},
+  {k:'sh',l:'Snudens højde (indvendig)',min:10,max:80,st:0.5,v:30},
+  {k:'sr',l:'Hjørneradius',min:0,max:20,st:0.5,v:6},
+  {k:'tl',l:'Overgangens længde (mindst)',min:10,max:200,st:1,v:60},
+  {k:'l1',l:'Første lige stykke',min:5,max:300,st:1,v:60},
+  {k:'nb',l:'Antal knæk',type:'select',num:true,opts:[['0','Ingen'],['1','Ét knæk'],['2','To knæk']],v:1},
+  {k:'a1',l:'Første knæk (°)',min:-90,max:90,st:1,v:30,show:P=>P.nb>=1},
+  {k:'l2',l:'Lige stykke efter første knæk',min:5,max:300,st:1,v:60,show:P=>P.nb>=1},
+  {k:'a2',l:'Andet knæk (°)',min:-90,max:90,st:1,v:-30,show:P=>P.nb>=2},
+  {k:'l3',l:'Lige stykke efter andet knæk',min:5,max:300,st:1,v:60,show:P=>P.nb>=2},
+  {k:'bri',l:'Knækkenes indvendige radius',min:0,max:60,st:1,v:5,show:P=>P.nb>=1},
+  {note:'Knækkene bøjer snuden i dens tynde retning. Plus og minus giver hver sin vej – fx +30° og −30° giver et forskudt (Z-formet) stykke, der kan gå ind under vindueskarmen og ud igen.',show:P=>P.nb>=1},
+  {sec:'Print'},
+  {k:'wt',l:'Vægtykkelse',min:1.2,max:4,st:0.1,v:2.4},
+  {k:'bed',l:'Printpladens størrelse',min:150,max:500,st:5,v:256},
+ ],
+ make(P){const m=buildWindowAdapter(P);if(Math.max(m.dims[0],m.dims[1])>P.bed)m.warn.push(`Adapteren er ${f1n(Math.max(m.dims[0],m.dims[1]))} mm på printpladen – større end din plade (${P.bed} mm). Gør snuden smallere.`);if(m.dims[2]>P.bed+50)m.warn.push(`Adapteren er ${f1n(m.dims[2])} mm høj – tjek at din printer kan nå det.`);return m;},
+ setup(m,S,P){S.mesh(m.tris,0xf1efea);},
+ files(m,P){return [{name:`vinduesadapter_${P.wtype==='socket'?'muffe':'studs'}${P.hd}_snude${P.sw}x${P.sh}${P.nb?'_'+P.nb+'knaek':''}`,tris:m.tris}];},
+ stats(m,P){const pct=Math.round(m.area.snout/m.area.hose*100);
+   return [['Mål',m.dims.map(f1).join(' × ')],['Slange',`${P.wtype==='socket'?'muffe':'studs'} Ø${f1(P.hd)} mm`],['Snude',`${f1(P.sw)} × ${f1(P.sh)} mm`],['Luftgennemgang',`${pct} % af slangen`]];},
+ tips:P=>['Printes stående på slangetilslutningen (som i filen). Overgangen er højst 45°, så den printer uden support'+(P.nb&&Math.max(Math.abs(P.a1),P.nb>=2?Math.abs(P.a1+P.a2):0)>45?' – men knækkene er over 45°, så slå support til (kun fra printpladen).':'.'),
+   'Snudens tværsnit bør være mindst lige så stort som slangens (se “Luftgennemgang”), ellers bremser den luften og airconditionen bliver varm.',
+   'Brug PETG eller ASA – luften fra airconditionen er varm, og PLA kan blive blødt i solen i vindueskarmen.',
+   'Tæt evt. resten af åbningen med et stykke skum eller en vinduesmembran.'],
+});
+
 // STIKDÅSE
 TOOLS.push({id:'stik',name:'Stikdåse',dl:'Download STL',
  init:{},
@@ -1225,7 +1263,7 @@ ang.oninput=()=>{cur.hudV=+ang.value;applyHud();};
 pp.onclick=()=>{cur.hudV=cur.hud.btnV;applyHud();};
 
 // ---------- Faner ----------
-{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
+{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','vindue','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
 const tabs=document.getElementById('tabs');
 const ICONS={
  aeske:'<path d="M3.5 9h17v10.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M10 13h4"/>',
@@ -1244,6 +1282,7 @@ const ICONS={
  adapter:'<path d="M4 6h5v12H4zM9 8.5l6-1.5v10l-6-1.5M15 7h5v10h-5"/>',
  arm:'<path d="M5 21v-8.5a3.5 3.5 0 0 1 3.5-3.5H15"/><circle cx="16.5" cy="9" r="2.5"/><path d="M18.3 10.8 21 16"/><path d="M3 21h4"/>',
  jul:'<path d="M3 5c3 2 6 3 9 3s6-1 9-3"/><path d="M7 7.3v2.2M12 8v2.2M17 7.3v2.2"/><path d="M7 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM12 10.2c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM17 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5z"/>',
+ vindue:'<rect x="3" y="3" width="18" height="12" rx="1.5"/><path d="M3 9h18"/><path d="M9 21v-3.5a2.5 2.5 0 0 1 2.5-2.5h1a2.5 2.5 0 0 1 2.5 2.5V21"/>',
  beslag:'<rect x="3" y="4" width="7.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.2"/><path d="M10.5 7h3M10.5 12h3M10.5 17h3"/><circle cx="6.7" cy="8" r="1"/><circle cx="6.7" cy="16" r="1"/><circle cx="17.3" cy="8" r="1"/><circle cx="17.3" cy="16" r="1"/>'};
 const icon=id=>`<svg viewBox="0 0 24 24">${ICONS[id]||ICONS.aeske}</svg>`;
 for(const T of TOOLS){const b=document.createElement('button');b.innerHTML=icon(T.id)+`<span>${T.name}</span>`;b.title=T.name;b.dataset.id=T.id;b.onclick=()=>{try{location.hash=T.id;}catch(e){}switchTool(T.id);};tabs.appendChild(b);T.tab=b;}
