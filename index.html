@@ -1984,9 +1984,11 @@ function buildWindowAdapter(P){
   // slangens placering langs snudens bredde (0 = midt, ± mod siderne)
   const offMax=Math.max(0,(W+2*t)/2-ro);let off=P.hoff||0;
   if(Math.abs(off)>offMax+1e-6){off=Math.sign(off)*offMax;warn.push(`Slangen kan højst flyttes ${f1n(offMax)} mm til siden med den snudebredde.`);}
-  const rI=rectByAngle(W,H,R,N).map(([u,v])=>[u-off,v]),rO=rectByAngle(W+2*t,H+2*t,R+t,N).map(([u,v])=>[u-off,v]);
+  const voffMax=Math.abs(ro-(H/2+t));let voff=P.hvoff||0;
+  if(Math.abs(voff)>voffMax+1e-6){voff=Math.sign(voff)*voffMax;warn.push(`Slangen kan højst flyttes ${f1n(voffMax)} mm op/ned med den snudehøjde – så flugter snuden med slangens kant.`);}
+  const rI=rectByAngle(W,H,R,N).map(([u,v])=>[u-off,v-voff]),rO=rectByAngle(W+2*t,H+2*t,R+t,N).map(([u,v])=>[u-off,v-voff]);
   // punkterne i rektanglet er byttet om (u=bredde), så de skal pareres med cirklens punkter efter vinkel
-  const angSort=A=>A.slice().sort((p,q)=>Math.atan2(p[1],p[0]+(A===rI||A===rO?off:0))-Math.atan2(q[1],q[0]+(A===rI||A===rO?off:0)));
+  const angSort=A=>{const r=A===rI||A===rO,du=r?off:0,dv=r?voff:0;return A.slice().sort((p,q)=>Math.atan2(p[1]+dv,p[0]+du)-Math.atan2(q[1]+dv,q[0]+du));};
   const cIs=angSort(cI),cOs=angSort(cO),rIs=angSort(rI),rOs=angSort(rO);
   const shift=Math.max(...cOs.map((p,i)=>Math.hypot(rOs[i][0]-p[0],rOs[i][1]-p[1])),...cIs.map((p,i)=>Math.hypot(rIs[i][0]-p[0],rIs[i][1]-p[1])));
   let Lt=P.tl;if(Lt<shift+1){Lt=Math.ceil(shift+1);warn.push(`Overgangen er gjort ${Lt} mm lang, så den kan printes uden support (højst 45°).`);}
@@ -2934,7 +2936,8 @@ TOOLS.push({id:'vindue',name:'Vindue',dl:'Download STL',
   {k:'hd',l:P=>P.wtype==='socket'?'Slange-endens udvendige diameter':'Slangens indvendige diameter',min:50,max:200,st:0.5,v:150},
   {k:'hl',l:'Tilslutningens længde',min:10,max:80,st:1,v:40},
   {k:'hoff',l:'Slangens placering til siden',min:-150,max:150,st:1,v:0},
-  {note:'0 = midt på snuden. Minus og plus flytter slangen mod hver sin side – fx hvis airconditionen står i den ene side af vinduet.'},
+  {k:'hvoff',l:'Slangens placering op/ned',min:-100,max:100,st:1,v:0},
+  {note:'0 = midt på snuden. Minus og plus flytter slangen mod hver sin side (til siden) eller mod hver sin flade side af snuden (op/ned) – fx så snuden flugter med slangens top eller bund. Se resultatet i 3D-visningen.'},
   {sec:'Snude'},
   {k:'sw',l:'Snudens bredde (indvendig)',min:60,max:400,st:1,v:240},
   {k:'sh',l:'Snudens højde (indvendig)',min:10,max:80,st:0.5,v:30},

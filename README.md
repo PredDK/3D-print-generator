@@ -23,7 +23,7 @@ Parametriske modeller til 3D-print, der kører direkte i browseren. Vælg mål o
 | **Beslag** | Hængsel der printes samlet (print-in-place), vinkelbeslag med afstivning samt lige, L-, T- og krydsplader – alle med forsænkede skruehuller. |
 | **Adapter** | Slangeadapter mellem to størrelser (fx støvsuger): hver ende kan gå ind i en slange eller uden på et rør, med egen diameter og længde, koniske ender, riller og evt. stopkant. |
 | **Udsugning** | Dele til en udsugningsarm: drejelige vinkelled (0–45°, 0–60°, 0–90°) og albueled (90° halvdele) med klemring, M5-skrue og fingerskrue; fast rørbøjning; lige drejeled; beslag til bordkant (klemme), oven på bordet eller på væggen med hylster (rundt eller dråbeformet hul) og slangestuds; rund sugetragt eller firkantet tragt med filterkammer og gitter. Rørene imellem vælger du selv. |
-| **Vindue** | Udstødningsadapter til mobil aircondition i topstyrede vinduer: rund muffe eller studs til slangen, overgang til en flad snude med valgfri bredde og højde, slangen midt på eller ude i siden, og 0–2 knæk. |
+| **Vindue** | Udstødningsadapter til mobil aircondition i topstyrede vinduer: rund muffe eller studs til slangen, overgang til en flad snude med valgfri bredde og højde, slangen frit placeret til siden og op/ned, og 0–2 knæk. |
 | **Julelys** | Kroge til lyskæder: clips til den rullede kant på halvrunde tagrender (100/125/150/190 eller eget mål) og U-klemme til tagkanten på flade tage. Åben krog eller klik-ring til kablet, mange i én fil. |
 | **Skilte** | Skilte og mærker med hævet eller fordybet tekst og evt. ramme. Tape, magneter, skruer eller klemme på hyldekanten. |
 
