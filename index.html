@@ -2023,59 +2023,66 @@ function buildWindowAdapter(P){
 // Koordinater (højre skinne): x = dybde (0 = hyldens forkant), y = til siden (box-siden er y<0), z op (0 = hyldens underside).
 function mirrorY(t){const o=new Array(t.length);for(let i=0;i<t.length;i+=9){for(let k=0;k<3;k++){const s=[0,6,3][k];o[i+k*3]=t[i+s];o[i+k*3+1]=-t[i+s+1];o[i+k*3+2]=t[i+s+2];}}return o;}
 function fridgeDims(P){
-  const c=P.fc,tw=P.ftw,hr=P.fhr,gd=P.fgd,gh=P.fft+2*c,bl=2,tl=2,lw=gd+2;
-  const bh=bl+gd+gh+tl,zs1=-hr+bh-tl;
-  const wall=1.6,tc=P.ftc,pa=(tw-tc)/2-c,pb=(tw+tc)/2+c,zc0=-hr+bh+wall,zc1=-wall;
-  return {c,tw,hr,gd,gh,bl,tl,lw,bh,zs1,wall,tc,pa,pb,zc0,zc1,zc:(zc0+zc1)/2};
+  const c=P.fc,tw=P.ftw,hr=P.fhr,gd=P.fgd,gh=P.fft+2*c,bl=2,tl=2,lw=gd+2,hd=P.fhd;
+  // rillen sidder øverst (lige under hylden), lommen til samlestykket under den
+  const bh=bl+gd+gh+tl,zs1=-tl;
+  const wall=1.6,tc=P.ftc,to=1.6,pb=tw-to,pa=pb-(tc+2*c+hd),zc0=-hr+wall,zc1=-bh-wall;
+  return {c,tw,hr,gd,gh,bl,tl,lw,bh,zs1,wall,tc,to,hd,pa,pb,zc0,zc1,zc:(zc0+zc1)/2};
 }
-// ét skinnestykke (x0..x1), krog i enden 'front'/'back' (eller ingen), lomme til samlestykket i den indre ende
+// ét skinnestykke (x0..x1): krog i yderenden, lomme med fjedrende tunge + tand i den indre ende
 function railPiece(P,F,x0,x1,hook,pocketAt,Lp){
-  const o=[],{c,tw,hr,gd,gh,lw,bh,zs1,pa,pb,zc0,zc1,zc}=F,p=P.fp,dp=P.fpin/2+0.15;
-  // pinhuller i lommeområdet
-  const holes=[];if(pocketAt){const dir=pocketAt==='end'?-1:1,xe=pocketAt==='end'?x1:x0;
-    for(let k=0;;k++){const x=xe+dir*(p/2+k*p);if(Math.abs(x-xe)>Lp-p/2+1e-6)break;holes.push(circ(x,zc,dp,24));}}
-  const web=[[x0,-hr],[x1,-hr],[x1,0],[x0,0]];
-  // web i tre lag (y): ydre, midte med lomme, indre
-  extrude(o,web,holes,-pa,0,MAP_Y);                 // y∈[0,pa]
-  extrude(o,web,holes,-tw,-pb,MAP_Y);               // y∈[pb,tw]
+  const o=[],{c,tw,hr,gd,gh,lw,bh,zs1,pa,pb,zc0,zc1,hd}=F,p=P.fp,sl=0.6,Lt=18,web=[[x0,-hr],[x1,-hr],[x1,0],[x0,0]];
+  extrude(o,web,[],-pa,0,MAP_Y);                                   // inderste lag (mod boksen)
   if(pocketAt){const xa=pocketAt==='end'?x1-Lp:x0,xb=pocketAt==='end'?x1:x0+Lp;
     const mid=pocketAt==='end'?[[x0,-hr],[x1,-hr],[x1,zc0],[xa,zc0],[xa,zc1],[x1,zc1],[x1,0],[x0,0]]
                               :[[x0,-hr],[x1,-hr],[x1,0],[x0,0],[x0,zc1],[xb,zc1],[xb,zc0],[x0,zc0]];
-    extrude(o,mid,[],-pb-0.01,-pa+0.01,MAP_Y);}
-  else extrude(o,web,[],-pb-0.01,-pa+0.01,MAP_Y);
-  // underbjælke med rille (åben mod boksen), ekstruderet langs x
-  const bar=[[-lw,-hr],[0.01,-hr],[0.01,-hr+bh],[-lw,-hr+bh],[-lw,zs1],[-lw+gd,zs1],[-lw+gd,zs1-gh],[-lw,zs1-gh-gd]];
+    extrude(o,mid,[],-pb-0.01,-pa+0.01,MAP_Y);
+    // yderste lag med en fjedrende tunge (U-formet slids); tanden sidder på tungens spids og griber i samlestykket
+    const f=pocketAt==="end"?1:-1,xe=pocketAt==="end"?x1:x0,xt=xe-f*Math.max(6,p+sl+1.5);  // tandens lodrette flade
+    const free=xt+f*(p+sl),att=xt-f*Lt,hx0=Math.min(free,att),hx1=Math.max(free,att);
+    extrude(o,web,[[[hx0,zc0],[hx1,zc0],[hx1,zc1],[hx0,zc1]]],-tw,-pb,MAP_Y);
+    const tx0=f>0?att-0.3:free+sl,tx1=f>0?free-sl:att+0.3;
+    extrude(o,[[tx0,zc0+sl],[tx1,zc0+sl],[tx1,zc1-sl],[tx0,zc1-sl]],[],-tw,-pb,MAP_Y);
+    const th=f>0?[[xt,pb+0.01],[xt,pb-hd],[xt+p,pb+0.01]]:[[xt,pb+0.01],[xt-p,pb+0.01],[xt,pb-hd]];
+    extrude(o,th,[],zc0+sl,zc1-sl,MAP_Z);}
+  else{extrude(o,web,[],-pb-0.01,-pa+0.01,MAP_Y);extrude(o,web,[],-tw,-pb,MAP_Y);}
+  // øverste bjælke med rille (åben mod boksen), ekstruderet langs x
+  const bar=[[-lw,-bh],[0.01,-bh],[0.01,0],[-lw,0],[-lw,zs1],[-lw+gd,zs1],[-lw+gd,zs1-gh],[-lw,zs1-gh-gd]];
   extrude(o,bar,[],x0,x1,MAP_X);
-  // krog over hyldekanten
   if(hook){const T=P.fT,ht=P.fht,hl=P.fhl,sq=P.fsq;
-    const xe=hook==='front'?x0:x1,s=hook==='front'?1:-1,xo=xe-s*(c+ht);   // krogen ligger uden for hyldekanten
+    const xe=hook==='front'?x0:x1,s=hook==='front'?1:-1,xo=xe-s*(c+ht);
     const pts=s>0?[[xo,-hr],[xe+0.01,-hr],[xe+0.01,0],[xe-c,0],[xe-c,T+c],[xe+hl,T+c],[xe+hl,T+c+ht],[xo,T+c+ht]]
                  :[[xe-0.01,-hr],[xo,-hr],[xo,T+c+ht],[xe-hl,T+c+ht],[xe-hl,T+c],[xe+c,T+c],[xe+c,0],[xe-0.01,0]];
     extrude(o,pts,[],-tw,0,MAP_Y);
     if(sq>0.05){const bx=xe+s*(hl-2.5),b=s>0?[[bx-2,T+c+0.01],[bx+2,T+c+0.01],[bx,T+c-sq]]:[[bx+2,T+c+0.01],[bx,T+c-sq],[bx-2,T+c+0.01]];
       extrude(o,s>0?b.slice().reverse():b,[],-tw,0,MAP_Y);}
-    // underbjælken følger med ud til krogen
     extrude(o,bar,[],s>0?xo:xe-0.01,s>0?xe+0.01:xo,MAP_X);
   }
   return o;
 }
 function buildFridge(P0){
   const warn=[];let P={...P0};
-  {const F0=fridgeDims(P),dp=P.fpin+0.3,needH=F0.bh+2*F0.wall+Math.max(6,dp+3)+2*P.fc;
-   if(P.fhr<needH){P.fhr=Math.ceil(needH*2)/2;warn.push(`Skinnen er gjort ${f1n(P.fhr)} mm høj, så der er plads til rillen og låsestiften.`);}
-   const needT=P.ftc+2*P.fc+2.4;if(P.ftw<needT){P.ftw=Math.ceil(needT*10)/10;warn.push(`Skinnen er gjort ${f1n(P.ftw)} mm tyk, så samlestykket kan være der.`);}
-   const needP=dp+1.2;if(P.fp<needP){P.fp=Math.ceil(needP*2)/2;warn.push(`Hulafstanden er gjort ${f1n(P.fp)} mm, så hullerne ikke løber sammen.`);}}
+  {const F0=fridgeDims(P),needH=F0.bh+2*F0.wall+5+2*P.fc;
+   if(P.fhr<needH){P.fhr=Math.ceil(needH*2)/2;warn.push(`Skinnen er gjort ${f1n(P.fhr)} mm høj, så der er plads til rillen og samlestykket.`);}
+   const needT=1.2+P.ftc+2*P.fc+P.fhd+1.6;if(P.ftw<needT){P.ftw=Math.ceil(needT*10)/10;warn.push(`Skinnen er gjort ${f1n(P.ftw)} mm tyk, så samlestykket og tænderne kan være der.`);}
+   if(P.fp<2*P.fhd){P.fp=Math.ceil(2*P.fhd*2)/2;warn.push(`Tandafstanden er gjort ${f1n(P.fp)} mm, så tænderne ikke bliver for spidse.`);}}
   const F=fridgeDims(P),{c,tw,hr,lw,zc0,zc1,tc,zs1,gd,gh}=F,p=P.fp;
   const Dmin=P.fDmin,Dmax=Math.max(P.fDmax,Dmin);let R=Dmax-Dmin;
-  const ovMin=Math.max(3*p,15);let Lp=Math.ceil((R/2+ovMin)/p)*p;
+  const ovMin=Math.max(6,P.fp+2.1)+4*P.fp+4;let Lp=Math.ceil((R/2+ovMin)/p)*p;
   if(Lp>Dmin/2-5){Lp=Math.max(2*p,Math.floor((Dmin/2-5)/p)*p);R=Math.max(0,2*(Lp-ovMin));warn.push(`Med den korteste dybde kan skinnen kun forlænges ${f1n(Math.max(0,R))} mm – vælg et mindre spænd.`);}
   const Lc=2*Lp-0.6,Lf=Dmin/2,Lb=Dmin-Lf;
   // stykker i samlet position ved den viste dybde
   const Dv=Math.max(Dmin,Math.min(Dmin+Math.max(0,R),P.fDv||Dmin)),g=Math.round((Dv-Dmin)/p)*p;
   const front=railPiece(P,F,0,Lf,'front','end',Lp),back=railPiece(P,F,Lf,Lf+Lb,'back','start',Lp);
-  const conn=[];{const hl=[];for(let j=0;;j++){const x=p/2+j*p;if(x>Lc-p/2+1e-6)break;hl.push(circ(x,(zc0+zc1)/2-(zc0+c),P.fpin/2+0.15,24));}
-    extrude(conn,[[0,0],[Lc,0],[Lc,zc1-zc0-2*c],[0,zc1-zc0-2*c]],hl,-(F.pb-c),-(F.pa+c),MAP_Y);}
-  const pin=[];{const r=P.fpin/2-0.1;extrude(pin,circ(0,0,r,24),[],0,tw+1.5,MAP_Z);extrude(pin,circ(0,0,r+1.5,24),[],0,1.2,MAP_Z);}
+  // samlestykke: flad bjælke med savtakker på ydersiden – venstre halvdel låser i forstykket, højre i bagstykket (spejlvendt)
+  const conn=[],hc=zc1-zc0-2*c,yb=F.pa+c+tc;{
+    extrude(conn,[[0,0],[Lc,0],[Lc,hc],[0,hc]],[],-yb,-(F.pa+c),MAP_Y);
+    const tp=[[0,yb-0.01]],n=Math.floor(Lc/2/p);
+    for(let k=0;k<n;k++){const x=k*p;tp.push([x+p,yb+F.hd],[x+p,yb]);}
+    for(let k=n-1;k>=0;k--){const x=Lc-(k+1)*p;tp.push([x,yb],[x,yb+F.hd],[x+p,yb]);}
+    tp.push([Lc,yb-0.01]);
+    extrude(conn,dedupe(tp,0.02),[],0.4,hc-0.4,MAP_Z);}
+  const pin=[];
   // ---------- boks ----------
   const Wb=P.bW,Db=P.bD,Hb=P.bH,t=P.bt,fb=P.bfb,top=zs1-c,z0=top-Hb,wo=Wb/2-c,box=[];
   const x0b=P.bx;
@@ -2120,9 +2127,7 @@ function fridgePrint(m,P){
   const parts=[];let yo=0;
   const place=(t,gap=6)=>{const b=bboxOf(t),dy=yo-b.mn[1],dx=-b.mn[0];parts.push(tf(t,(x,y,z)=>[x+dx,y+dy,z-b.mn[2]]));yo+=b.mx[1]-b.mn[1]+gap;};
   place(flat(front));place(flat(back));place(flatL(front));place(flatL(back));
-  const cf=tf(conn,(x,y,z)=>[x,z,-y]);place(cf);place(cf);
-  // stifter (4 stk)
-  const pins=[];for(let i=0;i<4;i++)pins.push(...tf(pin,(x,y,z)=>[x+i*(P.fpin+5),y,z]));place(pins);
+  const cf=tf(conn,(x,y,z)=>[x,z,y]);place(cf);place(cf);
   const rails=[].concat(...parts);
   // boksen står som den sidder (flangerne opad, 45° underside)
   const b=bboxOf(m.box),boxP=tf(m.box,(x,y,z)=>[x-b.mn[0],y-b.mn[1],z-b.mn[2]]);
@@ -3089,16 +3094,16 @@ TOOLS.push({id:'fridge',name:'Køleskab',dl:'Download STL-filer',
   {k:'fDmin',l:'Hyldens dybde – mindst',min:150,max:600,st:5,v:295},
   {k:'fDmax',l:'Hyldens dybde – højst',min:150,max:700,st:5,v:420},
   {k:'fDv',l:'Vis skinnen ved dybden',min:150,max:700,st:5,v:350},
-  {note:'Dybden måles fra hyldens forkant til bagkant. Skinnen kan stilles i trin af “Hulafstand” mellem mindst og højst.'},
+  {note:'Dybden måles fra hyldens forkant til bagkant. Skinnen kan stilles i trin af “Tandafstand” mellem mindst og højst.'},
   {sec:'Skinner',show:P=>P.fwhat!=='box'},
-  {k:'fhr',l:'Skinnens højde',min:18,max:45,st:0.5,v:26},
+  {k:'fhr',l:'Skinnens højde',min:16,max:45,st:0.5,v:22},
   {k:'ftw',l:'Skinnens tykkelse',min:5,max:14,st:0.1,v:7},
   {k:'fhl',l:'Krogens længde over hylden',min:6,max:40,st:0.5,v:14},
   {k:'fht',l:'Krogens tykkelse',min:2,max:6,st:0.1,v:3},
   {k:'fsq',l:'Klemvulst i krogen',min:0,max:1.5,st:0.1,v:0.6},
-  {k:'fp',l:'Hulafstand (justeringstrin)',min:3,max:10,st:0.5,v:5},
-  {k:'fpin',l:'Låsestiftens diameter',min:1.75,max:5,st:0.05,v:3},
-  {note:'Låsestifterne printes med i filen. Du kan også bruge en M3-skrue – eller sætte diameteren til 1,75 og bruge en stump filament som stift.'},
+  {k:'fp',l:'Tandafstand (justeringstrin)',min:1.5,max:6,st:0.5,v:2.5},
+  {k:'fhd',l:'Tændernes højde',min:0.6,max:2,st:0.1,v:1},
+  {note:'Samlestykket har savtakker, og for- og bagstykket har hver en fjedrende tunge med en tand. Skub skinnen sammen, til krogene sidder stramt om hyldens kanter – den klikker strammere, men kan ikke glide ud igen. Løsn den ved at lirke tungen udad med en neglespids.'},
   {k:'ftc',l:'Samlestykkets tykkelse',min:1.6,max:5,st:0.1,v:2.4},
   {sec:'Rille (skal passe til boksene)'},
   {k:'fgd',l:'Rillens dybde',min:4,max:12,st:0.5,v:6},
@@ -3135,8 +3140,9 @@ TOOLS.push({id:'fridge',name:'Køleskab',dl:'Download STL-filer',
    if(P.fwhat!=='box')r.push(['Pr. skinne (2 stk)',`for ${Math.round(m.Lf)} · bag ${Math.round(m.Lb)} · samle ${Math.round(m.Lc)} mm`]);
    if(P.fwhat!=='rails')r.push(['Boks (B × D × H)',`${P.bW} × ${P.bD} × ${P.bH} mm`]);
    return r;},
- tips:P=>['Skinnerne printes liggende på ydersiden (som i filen) – ingen support. Lommen til samlestykket bygges som en kort bro.',
-   'Saml hver skinne: stik samlestykket ind i for- og bagstykket, stil længden, så krogene lige når hyldens kanter, og sæt en låsestift i hver side.',
+ tips:P=>['Skinnerne printes liggende på ydersiden (som i filen) – ingen support. Lommen til samlestykket bygges som en kort bro.','Rillen til boksen sidder øverst i skinnen, så boksen hænger tæt under hylden.',
+   'Saml hver skinne: stik samlestykket ind i for- og bagstykket med takkerne mod tungerne, hæng krogene på hyldens kanter og skub sammen, til det sidder stramt.',
+   'Tungerne printes som de første lag på printpladen – brug et rent plade-underlag, så de ikke hænger fast i resten.',
    'Boksen printes stående med åbningen opad. Flangerne har 45° underside og printer uden support.',
    'Brug PETG – det tåler kulde og fugt bedre end PLA. Hæng skinnerne på, før glashylden sættes tilbage, hvis der er tæt ved bagvæggen.'],
 });
