@@ -945,6 +945,70 @@ TOOLS.push({id:'vindue',name:'Vindue',dl:'Download STL',
    'Tæt evt. resten af åbningen med et stykke skum eller en vinduesmembran.'],
 });
 
+
+// KØLESKABSSKUFFE
+TOOLS.push({id:'fridge',name:'Køleskab',dl:'Download STL-filer',
+ init:{},
+ defs:[
+  {note:'Skuffer, der hænger under en køleskabshylde: to skinner hægtes på hyldens for- og bagkant, og boksen glider ind i skinnerne forfra. Skinnerne kan forlænges, så de passer til flere hyldedybder, og du kan lave flere bokse til de samme skinner.'},
+  {k:'fwhat',l:'Lav',type:'select',opts:[['both','Skinner + boks'],['rails','Kun skinner'],['box','Kun boks']],v:'both'},
+  {sec:'Hylde'},
+  {k:'fT',l:'Hyldens tykkelse',min:3,max:30,st:0.5,v:8},
+  {k:'fDmin',l:'Hyldens dybde – mindst',min:150,max:600,st:5,v:295},
+  {k:'fDmax',l:'Hyldens dybde – højst',min:150,max:700,st:5,v:420},
+  {k:'fDv',l:'Vis skinnen ved dybden',min:150,max:700,st:5,v:350},
+  {note:'Dybden måles fra hyldens forkant til bagkant. Skinnen kan stilles i trin af “Hulafstand” mellem mindst og højst.'},
+  {sec:'Skinner',show:P=>P.fwhat!=='box'},
+  {k:'fhr',l:'Skinnens højde',min:18,max:45,st:0.5,v:26},
+  {k:'ftw',l:'Skinnens tykkelse',min:5,max:14,st:0.1,v:7},
+  {k:'fhl',l:'Krogens længde over hylden',min:6,max:40,st:0.5,v:14},
+  {k:'fht',l:'Krogens tykkelse',min:2,max:6,st:0.1,v:3},
+  {k:'fsq',l:'Klemvulst i krogen',min:0,max:1.5,st:0.1,v:0.6},
+  {k:'fp',l:'Hulafstand (justeringstrin)',min:3,max:10,st:0.5,v:5},
+  {k:'fpin',l:'Låsestiftens diameter',min:1.75,max:5,st:0.05,v:3},
+  {note:'Låsestifterne printes med i filen. Du kan også bruge en M3-skrue – eller sætte diameteren til 1,75 og bruge en stump filament som stift.'},
+  {k:'ftc',l:'Samlestykkets tykkelse',min:1.6,max:5,st:0.1,v:2.4},
+  {sec:'Rille (skal passe til boksene)'},
+  {k:'fgd',l:'Rillens dybde',min:4,max:12,st:0.5,v:6},
+  {k:'fft',l:'Flangens tykkelse',min:1.6,max:5,st:0.1,v:2.4},
+  {k:'fc',l:'Frigang',min:0.1,max:0.8,st:0.05,v:0.3},
+  {note:'Brug de samme rillemål til alle skinner og bokse, så alt kan kombineres.'},
+  {sec:'Boks',show:P=>P.fwhat!=='rails'},
+  {k:'btype',l:'Type',type:'select',opts:[['tray','Bakke'],['egg','Æggebakke']],v:'tray',show:P=>P.fwhat!=='rails'},
+  {k:'bW',l:'Bredde (afstand mellem skinnerne)',min:40,max:400,st:1,v:120,show:P=>P.fwhat!=='rails'},
+  {k:'bD',l:'Dybde',min:50,max:600,st:1,v:250,show:P=>P.fwhat!=='rails'},
+  {k:'bH',l:'Højde',min:20,max:150,st:1,v:60,show:P=>P.fwhat!=='rails'},
+  {k:'ben',l:'Antal æg-rækker i bredden',min:1,max:8,st:1,v:3,show:P=>P.fwhat!=='rails'&&P.btype==='egg'},
+  {k:'bed',l:'Æggenes bredde',min:35,max:60,st:1,v:45,show:P=>P.fwhat!=='rails'&&P.btype==='egg'},
+  {k:'bdx',l:'Rum i dybden',min:1,max:8,st:1,v:1,show:P=>P.fwhat!=='rails'&&P.btype==='tray'},
+  {k:'bdy',l:'Rum i bredden',min:1,max:8,st:1,v:1,show:P=>P.fwhat!=='rails'&&P.btype==='tray'},
+  {k:'bdl',l:'Skillevægge lavere end kanten',min:0,max:60,st:1,v:5,show:P=>P.fwhat!=='rails'&&P.btype==='tray'&&(P.bdx>1||P.bdy>1)},
+  {k:'bnotch',l:'Greb i forkanten',type:'check',v:true,show:P=>P.fwhat!=='rails'},
+  {k:'bnw',l:'Grebets bredde',min:20,max:200,st:1,v:60,show:P=>P.fwhat!=='rails'&&P.bnotch},
+  {k:'bnd',l:'Grebets dybde',min:5,max:60,st:1,v:20,show:P=>P.fwhat!=='rails'&&P.bnotch},
+  {k:'bt',l:'Vægtykkelse',min:0.8,max:4,st:0.1,v:1.6,show:P=>P.fwhat!=='rails'},
+  {k:'bfb',l:'Bundtykkelse',min:0.8,max:5,st:0.1,v:1.6,show:P=>P.fwhat!=='rails'},
+  {k:'bx',l:'Afstand fra hyldens forkant',min:0,max:60,st:1,v:10,show:P=>P.fwhat!=='rails'},
+ ],
+ after(T,k){const P=T.P;if(P.fDmax<P.fDmin)T.setCtl(k==='fDmin'?'fDmax':'fDmin',k==='fDmin'?P.fDmin:P.fDmax);
+   if(k==='fDmin'||k==='fDmax'){if(P.fDv<P.fDmin)T.setCtl('fDv',P.fDmin);if(P.fDv>P.fDmax)T.setCtl('fDv',P.fDmax);}},
+ make(P){const m=buildFridge(P);m.V=fridgeView(m,m.P);m.PR=fridgePrint(m,m.P);return m;},
+ setup(m,S,P){if(P.fwhat!=='box')S.mesh(m.V.model,0x2b7a78);else S.mesh(m.V.model,0x2b7a78,null,true);
+   if(P.fwhat!=='rails')S.mesh(m.V.box,0xf1efea);S.mesh(m.V.shelf,0xa8d4e0,null,true);},
+ files(m,P){const f=v=>String(v).replace('.',','),out=[];
+   if(P.fwhat!=='box')out.push({name:`koeleskab_skinner_hylde${f(P.fT)}mm_${P.fDmin}-${P.fDmax}`,tris:m.PR.rails});
+   if(P.fwhat!=='rails')out.push({name:`koeleskab_${P.btype==='egg'?'aeggebakke':'boks'}_${P.bW}x${P.bD}x${P.bH}`,tris:m.PR.boxP});
+   return out;},
+ stats(m,P){const r=[['Hyldedybde',`${P.fDmin}–${P.fDmin+Math.max(0,Math.round(m.R))} mm i trin á ${f1(P.fp)} mm`],['Hyldetykkelse',`op til ${f1(P.fT)} mm`]];
+   if(P.fwhat!=='box')r.push(['Pr. skinne (2 stk)',`for ${Math.round(m.Lf)} · bag ${Math.round(m.Lb)} · samle ${Math.round(m.Lc)} mm`]);
+   if(P.fwhat!=='rails')r.push(['Boks (B × D × H)',`${P.bW} × ${P.bD} × ${P.bH} mm`]);
+   return r;},
+ tips:P=>['Skinnerne printes liggende på ydersiden (som i filen) – ingen support. Lommen til samlestykket bygges som en kort bro.',
+   'Saml hver skinne: stik samlestykket ind i for- og bagstykket, stil længden, så krogene lige når hyldens kanter, og sæt en låsestift i hver side.',
+   'Boksen printes stående med åbningen opad. Flangerne har 45° underside og printer uden support.',
+   'Brug PETG – det tåler kulde og fugt bedre end PLA. Hæng skinnerne på, før glashylden sættes tilbage, hvis der er tæt ved bagvæggen.'],
+});
+
 // STIKDÅSE
 TOOLS.push({id:'stik',name:'Stikdåse',dl:'Download STL',
  init:{},
@@ -1266,7 +1330,7 @@ ang.oninput=()=>{cur.hudV=+ang.value;applyHud();};
 pp.onclick=()=>{cur.hudV=cur.hud.btnV;applyHud();};
 
 // ---------- Faner ----------
-{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','vindue','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
+{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','vindue','fridge','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
 const tabs=document.getElementById('tabs');
 const ICONS={
  aeske:'<path d="M3.5 9h17v10.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M10 13h4"/>',
@@ -1286,6 +1350,7 @@ const ICONS={
  arm:'<path d="M5 21v-8.5a3.5 3.5 0 0 1 3.5-3.5H15"/><circle cx="16.5" cy="9" r="2.5"/><path d="M18.3 10.8 21 16"/><path d="M3 21h4"/>',
  jul:'<path d="M3 5c3 2 6 3 9 3s6-1 9-3"/><path d="M7 7.3v2.2M12 8v2.2M17 7.3v2.2"/><path d="M7 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM12 10.2c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM17 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5z"/>',
  vindue:'<rect x="3" y="3" width="18" height="12" rx="1.5"/><path d="M3 9h18"/><path d="M9 21v-3.5a2.5 2.5 0 0 1 2.5-2.5h1a2.5 2.5 0 0 1 2.5 2.5V21"/>',
+ fridge:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 9.5h14M8 5.5v2M8 12.5v3"/>',
  beslag:'<rect x="3" y="4" width="7.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.2"/><path d="M10.5 7h3M10.5 12h3M10.5 17h3"/><circle cx="6.7" cy="8" r="1"/><circle cx="6.7" cy="16" r="1"/><circle cx="17.3" cy="8" r="1"/><circle cx="17.3" cy="16" r="1"/>'};
 const icon=id=>`<svg viewBox="0 0 24 24">${ICONS[id]||ICONS.aeske}</svg>`;
 for(const T of TOOLS){const b=document.createElement('button');b.innerHTML=icon(T.id)+`<span>${T.name}</span>`;b.title=T.name;b.dataset.id=T.id;b.onclick=()=>{try{location.hash=T.id;}catch(e){}switchTool(T.id);};tabs.appendChild(b);T.tab=b;}
