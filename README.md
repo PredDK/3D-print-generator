@@ -25,6 +25,7 @@ Parametriske modeller til 3D-print, der kører direkte i browseren. Vælg mål o
 | **Udsugning** | Dele til en udsugningsarm: drejelige vinkelled (0–45°, 0–60°, 0–90°) og albueled (90° halvdele) med klemring, M5-skrue og fingerskrue; fast rørbøjning; lige drejeled; beslag til bordkant (klemme), oven på bordet eller på væggen med hylster (rundt eller dråbeformet hul) og slangestuds; rund sugetragt eller firkantet tragt med filterkammer og gitter. Rørene imellem vælger du selv. |
 | **Vindue** | Udstødningsadapter til mobil aircondition i topstyrede vinduer: rund muffe eller studs til slangen, overgang til en flad snude med valgfri bredde og højde, slangen frit placeret til siden og op/ned, og 0–2 knæk. |
 | **Køleskab** | Skuffer til køleskabshylder: længdejusterbare skinner (forstykke og bagstykke med fjedrende tunger, samlestykke med savtakker), rillen øverst så boksen hænger tæt under hylden, til valgfri hyldetykkelse og -dybde, plus bakker og æggebakker, der glider i skinnerne. |
+| **Støvsuger** | Holder til håndstøvsuger: skrå kop som støvsugeren hænger i med mundstykket nedad, rør til tilbehør, til væg (skruer, tape, magneter), SKÅDIS eller som stander på bordet. |
 | **Julelys** | Kroge til lyskæder: clips til den rullede kant på halvrunde tagrender (100/125/150/190 eller eget mål) og U-klemme til tagkanten på flade tage. Åben krog eller klik-ring til kablet, mange i én fil. |
 | **Skilte** | Skilte og mærker med hævet eller fordybet tekst og evt. ramme. Tape, magneter, skruer eller klemme på hyldekanten. |
 
@@ -43,7 +44,7 @@ Alle mål er i mm.
 
 - **Gem:** gemmer opsætninger i din egen browser.
 - **Delekode:** kopiér en kode, som en anden kan indlæse. Den åbner automatisk den rigtige fane.
-- **Direkte link til en fane:** fx `#skuffer`, `#bakke`, `#holder`, `#indsats`, `#batteri`, `#kabel`, `#stik`, `#lys`, `#skilt`, `#grid`, `#beslag`, `#skadis`, `#bord`, `#adapter`, `#arm`, `#vindue`, `#fridge`, `#jul`.
+- **Direkte link til en fane:** fx `#skuffer`, `#bakke`, `#holder`, `#indsats`, `#batteri`, `#kabel`, `#stik`, `#lys`, `#skilt`, `#grid`, `#beslag`, `#skadis`, `#bord`, `#adapter`, `#arm`, `#vindue`, `#fridge`, `#vac`, `#jul`.
 
 ## Kode
 
@@ -58,7 +59,7 @@ Kildekoden ligger opdelt i `src/`:
 - `src/tools4.js` – SKÅDIS-tilbehør, skrivebordsting og slangeadapter
 - `src/tools5.js` – udsugningsarm
 - `src/tools6.js` – julelys-kroge og vinduesadapter
-- `src/tools7.js` – køleskabsskuffe
+- `src/tools7.js` – køleskabsskuffe og støvsugerholder
 - `src/app.js` – brugerflade, 3D-visning, download og gem/del
 - `src/shell.html` – HTML og CSS
 

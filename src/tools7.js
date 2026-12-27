@@ -113,3 +113,52 @@ function fridgePrint(m,P){
   const b=bboxOf(m.box),boxP=tf(m.box,(x,y,z)=>[x-b.mn[0],y-b.mn[1],z-b.mn[2]]);
   return {rails,boxP};
 }
+
+// ================= HOLDER TIL HÅNDSTØVSUGER =================
+// x langs væggen, y ud fra væggen (væg ved y<0, bagplade y∈[0,bt]), z op. Støvsugeren hænger med mundstykket nedad i en skrå kop.
+function buildVacHolder(P){
+  const warn=[],o=[],c=P.vc,t=P.vt,bt=P.vbt,H=P.vH,N=72;
+  const Wt=P.vW+2*c,Dt=P.vD+2*c,Rt=Math.min(P.vR+c,Math.min(Wt,Dt)/2),Wb=Math.min(P.vWn+2*c,Wt),Db=Math.min(P.vDn+2*c,Dt),Rb=Math.min(Rt,Math.min(Wb,Db)/2);
+  const tap=Math.max((Wt-Wb)/2,(Dt-Db)/2);if(tap>H)warn.push('Koppen skrår mere end 45° – gør den højere eller mundstykkets mål større.');
+  const cy=bt+Dt/2+t-0.4;   // koppen rører bagpladen
+  const sh=(pts,dy)=>pts.map(([x,y])=>[x,y+dy]);
+  const IR=[{pts:sh(rectByAngle(Wb,Db,Rb,N),cy),z:0},{pts:sh(rectByAngle(Wt,Dt,Rt,N),cy),z:H}];
+  const OR=[{pts:sh(rectByAngle(Wb+2*t,Db+2*t,Rb+t,N),cy),z:0},{pts:sh(rectByAngle(Wt+2*t,Dt+2*t,Rt+t,N),cy),z:H}];
+  loftShell(o,OR,IR);
+  // tilbehør: rør med en kant i bunden, som værktøjet hviler på
+  const ds=String(P.vacc||'').split(/[\s;]+/).map(v=>parseFloat(v.replace(',','.'))).filter(v=>v>=8&&v<=120).slice(0,6);
+  let xR=Wt/2+t,xL=-xR;const tubes=[];
+  ds.forEach((d,i)=>{const r=d/2+c,ro=r+t,right=P.vside==='right'||(P.vside==='both'&&i%2===0);
+    const x=right?xR+ro-0.4+P.vgap:xL-ro+0.4-P.vgap;if(right)xR=x+ro;else xL=x-ro;
+    const y=bt+ro-0.4,ha=Math.min(P.vha,H);tubes.push({x,y,r,ro});
+    extrude(o,circ(x,y,ro,64),[circ(x,y,r,64)],H-ha,H,MAP_Z);
+    extrude(o,circ(x,y,ro,64),[circ(x,y,Math.max(2,r-3),48)],H-ha-1.6,H-ha+0.01,MAP_Z);
+    if(P.vgap>0.01)box(o,right?x-ro-P.vgap-0.6:x+ro-0.6,right?x-ro+0.6:x+ro+P.vgap+0.6,bt-0.1,bt+Math.min(4,ro),H-ha-1.6,H);});
+  // bagplade
+  const x0=Math.min(xL,-Wt/2-t)-2,x1=Math.max(xR,Wt/2+t)+2,mt=P.vmount,stand=mt==='stand',zb=stand?-P.vleg:0;
+  const plate=[[x0,zb],[x1,zb],[x1,H],[x0,H]];
+  let feats=[];
+  if(mt==='screw'){const e=Math.max(P.vshd/2+3,8);for(const x of [x0+e,x1-e])for(const z of (H>4*e?[e,H-e]:[H/2]))feats.push(...screwFeats(x,z,P.vsd,P.vshd,bt,'s'+x+z));}
+  if(mt==='magnet'){if(bt<magNeed(P)-1e-6)warn.push(`Bagpladen er for tynd til magneterne – gør den mindst ${f1n(magNeed(P))} mm.`);
+    else{const e=P.magD/2+4,zs=H>=2*e+P.magD+3?[e,H-e]:[H/2];
+      if(H<P.magD+3)warn.push('Pladen er for lav til magneterne – gør koppen højere.');
+      else feats=magFeats(zs.flatMap(z=>[[x0+e,z],[x1-e,z]]),P);}}
+  if(feats.length)layered(o,plate,feats,-bt,0,mt==='magnet',MAP_Y);else extrude(o,plate,[],-bt,0,MAP_Y);
+  // fod til bordet
+  if(stand){const fd=Math.max(P.vfd,cy+Dt/2+t+10),fw=x1-x0;box(o,x0,x1,0.01-bt,fd,zb,zb+P.vft);
+    // skrå støtte mellem plade og fod i siderne
+    {const g=Math.min(fd-bt-2,P.vleg*0.8);if(g>3)for(const xs of [x0,x1-4])extrude(o,[[bt-0.1,zb+P.vft-0.1],[bt+g,zb+P.vft-0.1],[bt-0.1,zb+P.vft+g]],[],xs,xs+4,MAP_X);}
+    if(P.vleg<10)warn.push('Benet er kort – mundstykket kan ramme bordet.');}
+  // SKÅDIS-kroge bag på pladen
+  let skadis=false;
+  if(mt==='skadis'){const hk=[],Q={sbt:bt,Tb:P.Tb,hookPos:P.hookPos,skLow:P.skLow};skWallHooks(hk,Q,0,-H,x1-x0);
+    for(const v of tf(hk,(u,v,w)=>[x1-w,-u,v+H]))o.push(v);skadis=true;}
+  const b=bboxOf(o);
+  // printes på hovedet (koppens top på pladen) – standeren printes som den står
+  const print=stand?o:tf(o,(x,y,z)=>[x,-y,H-z]);
+  // spøgelse: støvsugeren i koppen
+  const g=[],gs=(w,d,r,dy)=>sh(rectByAngle(w,d,r,N),dy);
+  loftShell(g,[{pts:gs(P.vWn,P.vDn,Math.min(P.vR,Math.min(P.vWn,P.vDn)/2),cy),z:-15},{pts:gs(P.vW,P.vD,P.vR,cy),z:H},{pts:gs(P.vW,P.vD,P.vR,cy),z:H+220}],
+    [{pts:gs(P.vWn*0.5,P.vDn*0.5,2,cy),z:-15},{pts:gs(P.vW*0.5,P.vD*0.5,2,cy),z:H},{pts:gs(P.vW*0.5,P.vD*0.5,2,cy),z:H+220}]);
+  return {tris:print,view:o,ghost:g,warn,dims:[b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],b.mx[2]-b.mn[2]],tubes,cy,skadis,ntube:ds.length,x0,x1,H,stand};
+}

@@ -1010,6 +1010,53 @@ TOOLS.push({id:'fridge',name:'Køleskab',dl:'Download STL-filer',
    'Brug PETG – det tåler kulde og fugt bedre end PLA. Hæng skinnerne på, før glashylden sættes tilbage, hvis der er tæt ved bagvæggen.'],
 });
 
+
+// HOLDER TIL HÅNDSTØVSUGER
+TOOLS.push({id:'vac',name:'Støvsuger',dl:'Download STL',
+ init:{},
+ defs:[
+  {note:'Holder til en håndstøvsuger: den hænger med mundstykket nedad i en skrå kop, så den skrå del af støvbeholderen sætter sig fast af sig selv. Ved siden af er der rør til tilbehøret.'},
+  {sec:'Støvsugeren (mål med skydelære)'},
+  {k:'vW',l:'Bredde, hvor den skal sidde',min:30,max:150,st:0.5,v:70},
+  {k:'vD',l:'Tykkelse, hvor den skal sidde',min:20,max:150,st:0.5,v:55},
+  {k:'vR',l:'Hjørneradius (stor = oval/rund)',min:2,max:75,st:0.5,v:24},
+  {k:'vWn',l:'Bredde længere nede mod mundstykket',min:15,max:150,st:0.5,v:52},
+  {k:'vDn',l:'Tykkelse længere nede mod mundstykket',min:10,max:150,st:0.5,v:36},
+  {k:'vH',l:'Koppens højde (afstanden mellem de to mål)',min:20,max:150,st:1,v:60},
+  {note:'Mål støvbeholderen to steder: oppe hvor koppen skal slutte, og et stykke længere nede mod mundstykket. Koppens højde er afstanden mellem de to steder. Mundstykket stikker ud gennem bunden.'},
+  {k:'vc',l:'Frigang',min:0,max:4,st:0.1,v:1},
+  {sec:'Tilbehør'},
+  {k:'vacc',l:'Rør til tilbehør (diametre i mm)',type:'text',max:60,ph:'fx 36 36',v:'36 36'},
+  {note:'Skriv tilbehørets rør-diameter, ét tal pr. rør adskilt af mellemrum (tomt = ingen). Værktøjet stilles ned i røret og hviler på en kant i bunden.'},
+  {k:'vha',l:'Rørenes højde',min:10,max:150,st:1,v:40},
+  {k:'vside',l:'Placering',type:'select',opts:[['right','Til højre'],['left','Til venstre'],['both','På begge sider']],v:'right'},
+  {k:'vgap',l:'Afstand til koppen',min:0,max:30,st:0.5,v:3},
+  {sec:'Montering'},
+  {k:'vmount',l:'Monteres',type:'select',opts:[['screw','Skruer i væggen'],['tape','Dobbeltklæbende tape'],['magnet','Magneter'],['skadis','IKEA SKÅDIS'],['stand','Stander på bordet']],v:'screw'},
+  {k:'vsd',l:'Skruediameter',min:2,max:6,st:0.5,v:4,show:P=>P.vmount==='screw'},
+  {k:'vshd',l:'Skruehovedets diameter',min:4,max:12,st:0.5,v:8,show:P=>P.vmount==='screw'},
+  {k:'magD',l:'Magnet-diameter',min:3,max:20,st:0.5,v:10,show:P=>P.vmount==='magnet'},
+  {k:'magH',l:'Magnet-højde',min:1,max:6,st:0.5,v:3,show:P=>P.vmount==='magnet'},
+  {k:'Tb',l:'SKÅDIS-pladens tykkelse',min:3,max:8,st:0.1,v:5,show:P=>P.vmount==='skadis'},
+  {k:'skLow',l:'Nederst på bagsiden',type:'select',opts:[['hook','Krog'],['stub','Tap'],['none','Ingen']],v:'hook',show:P=>P.vmount==='skadis'},
+  {k:'hookPos',l:'Krogenes placering',type:'select',opts:[['side','I siden'],['center','I midten'],['both','I begge sider']],v:'both',show:P=>P.vmount==='skadis'},
+  {k:'vleg',l:'Højde fra bordet til koppen',min:5,max:200,st:1,v:60,show:P=>P.vmount==='stand'},
+  {k:'vfd',l:'Fodens dybde',min:40,max:250,st:1,v:120,show:P=>P.vmount==='stand'},
+  {k:'vft',l:'Fodens tykkelse',min:2,max:10,st:0.5,v:4,show:P=>P.vmount==='stand'},
+  {sec:'Print'},
+  {k:'vt',l:'Vægtykkelse',min:1.2,max:5,st:0.1,v:2.4},
+  {k:'vbt',l:'Bagpladens tykkelse',min:2,max:10,st:0.5,v:4},
+ ],
+ after(T){const P=T.P;if(P.vmount==='magnet'&&P.vbt<P.magH+1)T.setCtl('vbt',Math.ceil((P.magH+1)*2)/2);},
+ make(P){return buildVacHolder(P);},
+ setup(m,S,P){S.mesh(m.view,0x2b7a78);S.mesh(m.ghost,0x9aa3a8,null,true);},
+ files(m,P){return [{name:`stoevsugerholder_${P.vW}x${P.vD}_${P.vmount}`,tris:m.tris}];},
+ stats(m,P){return [['Mål',m.dims.map(f1).join(' × ')],['Kop',`${f1(P.vW)} × ${f1(P.vD)} → ${f1(P.vWn)} × ${f1(P.vDn)} mm`],['Tilbehørsrør',m.ntube?String(m.ntube):'ingen']];},
+ tips:P=>[P.vmount==='stand'?'Printes som den står (som i filen). Koppen skrår højst 45°, så der skal ingen support til.':'Printes på hovedet med koppens top på printpladen (som i filen) – så skal der ingen support til.'+(P.vmount==='skadis'&&P.skLow!=='none'?' Den nederste SKÅDIS-krog skal dog have support.':''),
+   'Print evt. en lav prøve først (sæt koppens højde ned) og tjek, at støvsugeren sætter sig godt. Justér frigangen, hvis den sidder for stramt eller løst.',
+   ...(P.vmount==='tape'?['Brug kraftig monteringstape på hele bagpladen – støvsugeren vejer en del.']:[]),...(P.vmount==='magnet'?['Magneterne skal være kraftige (fx neodym 10 × 3 mm) – lim dem i.']:[])],
+});
+
 // STIKDÅSE
 TOOLS.push({id:'stik',name:'Stikdåse',dl:'Download STL',
  init:{},
@@ -1331,7 +1378,7 @@ ang.oninput=()=>{cur.hudV=+ang.value;applyHud();};
 pp.onclick=()=>{cur.hudV=cur.hud.btnV;applyHud();};
 
 // ---------- Faner ----------
-{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','vindue','fridge','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
+{const ORDER=['aeske','skuffer','bakke','grid','holder','skadis','bord','indsats','batteri','kabel','stik','lys','skilt','beslag','adapter','arm','vindue','fridge','vac','jul'];TOOLS.sort((a,b)=>(ORDER.indexOf(a.id)+99)%99-(ORDER.indexOf(b.id)+99)%99);}
 const tabs=document.getElementById('tabs');
 const ICONS={
  aeske:'<path d="M3.5 9h17v10.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 9 5 4.5h14L20.5 9"/><path d="M10 13h4"/>',
@@ -1352,6 +1399,7 @@ const ICONS={
  jul:'<path d="M3 5c3 2 6 3 9 3s6-1 9-3"/><path d="M7 7.3v2.2M12 8v2.2M17 7.3v2.2"/><path d="M7 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM12 10.2c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5zM17 9.5c-1.3 1.6-1.3 3.4 0 4.5 1.3-1.1 1.3-2.9 0-4.5z"/>',
  vindue:'<rect x="3" y="3" width="18" height="12" rx="1.5"/><path d="M3 9h18"/><path d="M9 21v-3.5a2.5 2.5 0 0 1 2.5-2.5h1a2.5 2.5 0 0 1 2.5 2.5V21"/>',
  fridge:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 9.5h14M8 5.5v2M8 12.5v3"/>',
+ vac:'<path d="M9 3h5l1.5 6v11a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 7.5 20V9z"/><path d="M7.5 12h8M12 15.5v2"/><path d="M4 21.5h16"/>',
  beslag:'<rect x="3" y="4" width="7.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.2"/><path d="M10.5 7h3M10.5 12h3M10.5 17h3"/><circle cx="6.7" cy="8" r="1"/><circle cx="6.7" cy="16" r="1"/><circle cx="17.3" cy="8" r="1"/><circle cx="17.3" cy="16" r="1"/>'};
 const icon=id=>`<svg viewBox="0 0 24 24">${ICONS[id]||ICONS.aeske}</svg>`;
 for(const T of TOOLS){const b=document.createElement('button');b.innerHTML=icon(T.id)+`<span>${T.name}</span>`;b.title=T.name;b.dataset.id=T.id;b.onclick=()=>{try{location.hash=T.id;}catch(e){}switchTool(T.id);};tabs.appendChild(b);T.tab=b;}
