@@ -114,6 +114,26 @@ function fridgePrint(m,P){
   return {rails,boxP};
 }
 
+
+// afrundet trapez (bredde wf ved +y, wb ved -y, højde h, radius r) med N punkter fordelt efter vinkel – kan blandes med rectByAngle
+function trapShape(wf,wb,h,r,N){
+  r=Math.max(0.3,Math.min(r,h/2-0.05,Math.min(wf,wb)/2-0.05));
+  const base=[[-wb/2,-h/2],[wb/2,-h/2],[wf/2,h/2],[-wf/2,h/2]];
+  const inset=(poly,d)=>{const n=poly.length,L=[];for(let i=0;i<n;i++){const a=poly[i],b=poly[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;L.push([a[0]+nx*d,a[1]+ny*d,dx,dy]);}
+    const out=[];for(let i=0;i<n;i++){const A=L[(i+n-1)%n],B=L[i],den=A[2]*B[3]-A[3]*B[2],t=((B[0]-A[0])*B[3]-(B[1]-A[1])*B[2])/den;out.push([A[0]+A[2]*t,A[1]+A[3]*t]);}return out;};
+  let core=inset(base,r);for(let k=0;k<20;k++){const okw=core[1][0]-core[0][0]>0.01&&core[2][0]-core[3][0]>0.01&&core[3][1]-core[0][1]>0.01;if(okw)break;r*=0.8;core=inset(base,r);}
+  const distSeg=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);};
+  const inPoly=(x,y)=>{let s=0;for(let i=0;i<4;i++){const a=core[i],b=core[(i+1)%4];const c=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(c<0)return false;}return true;};
+  const inside=(x,y)=>inPoly(x,y)||Math.min(...core.map((a,i)=>distSeg(x,y,a,core[(i+1)%4])))<=r;
+  const out=[];for(let k=0;k<N;k++){const a=2*Math.PI*(k+0.5)/N,c=Math.cos(a),s2=Math.sin(a);let lo=0,hi=Math.hypot(Math.max(wf,wb),h);
+    for(let i=0;i<40;i++){const m=(lo+hi)/2;if(inside(m*c,m*s2))lo=m;else hi=m;}out.push([lo*c,lo*s2]);}
+  return out;
+}
+function simpPoly(p){const q=p.slice();let ch=true;while(ch){ch=false;for(let i=0;i<q.length&&q.length>3;i++){const a=q[(i+q.length-1)%q.length],b=q[i],c=q[(i+1)%q.length];
+  const cr=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(Math.abs(cr)<1e-3*((c[0]-a[0])**2+(c[1]-a[1])**2)){q.splice(i,1);ch=true;break;}}}return q;}
+// tilbehørs-form: "36" = rund, "40x22" = afrundet aflang, "40/30x22" = afrundet trapez (bred side forrest)
+function parseAcc(str){return String(str||'').split(/[\s;]+/).map(t=>{const m=t.replace(/,/g,'.').match(/^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?(?:[x×*](\d+(?:\.\d+)?))?$/i);
+  if(!m)return null;const a=+m[1],b=m[2]?+m[2]:a,h=m[3]?+m[3]:null;if(a<8||a>150)return null;if(h){const H=Math.max(8,Math.min(150,h)),bb=Math.max(8,Math.min(150,b)),aa=Math.max(8,a),tp=1.6*H;return {wf:Math.min(aa,bb+tp),wb:Math.min(bb,aa+tp),h:H,round:false};}return h?null:{d:a,round:true};}).filter(Boolean).slice(0,6);}
 // ================= HOLDER TIL HÅNDSTØVSUGER =================
 // x langs væggen, y ud fra væggen (væg ved y<0, bagplade y∈[0,bt]), z op. Støvsugeren hænger med mundstykket nedad i en skrå kop.
 function buildVacHolder(P){
@@ -122,20 +142,29 @@ function buildVacHolder(P){
   const tap=Math.max((Wt-Wb)/2,(Dt-Db)/2);if(tap>H)warn.push('Koppen skrår mere end 45° – gør den højere eller mundstykkets mål større.');
   const cy=bt+Dt/2+t-0.4;   // koppen rører bagpladen
   const sh=(pts,dy)=>pts.map(([x,y])=>[x,y+dy]);
-  const IR=[{pts:sh(rectByAngle(Wb,Db,Rb,N),cy),z:0},{pts:sh(rectByAngle(Wt,Dt,Rt,N),cy),z:H}];
-  const OR=[{pts:sh(rectByAngle(Wb+2*t,Db+2*t,Rb+t,N),cy),z:0},{pts:sh(rectByAngle(Wt+2*t,Dt+2*t,Rt+t,N),cy),z:H}];
+  // form: afrundet firkant/oval eller trapez/æg (forskellig bredde forrest og bagest)
+  const kf=P.vshape==='trap'?Math.max(0.2,Math.min(5,P.vWf/P.vW)):1;
+  const shp=(w,d,r)=>kf===1?rectByAngle(w,d,r,N):(kf<1?trapShape(w*kf,w,d,r,N):trapShape(w,w/kf,d,r,N));
+  const IR=[{pts:sh(shp(Wb,Db,Rb),cy),z:0},{pts:sh(shp(Wt,Dt,Rt),cy),z:H}];
+  const OR=[{pts:sh(shp(Wb+2*t,Db+2*t,Rb+t),cy),z:0},{pts:sh(shp(Wt+2*t,Dt+2*t,Rt+t),cy),z:H}];
   loftShell(o,OR,IR);
   // tilbehør: rør med en kant i bunden, som værktøjet hviler på
-  const ds=String(P.vacc||'').split(/[\s;]+/).map(v=>parseFloat(v.replace(',','.'))).filter(v=>v>=8&&v<=120).slice(0,6);
-  let xR=Wt/2+t,xL=-xR;const tubes=[];
-  ds.forEach((d,i)=>{const r=d/2+c,ro=r+t,right=P.vside==='right'||(P.vside==='both'&&i%2===0);
-    const x=right?xR+ro-0.4+P.vgap:xL-ro+0.4-P.vgap;if(right)xR=x+ro;else xL=x-ro;
-    const y=bt+ro-0.4,ha=Math.min(P.vha,H);tubes.push({x,y,r,ro});
-    extrude(o,circ(x,y,ro,64),[circ(x,y,r,64)],H-ha,H,MAP_Z);
-    extrude(o,circ(x,y,ro,64),[circ(x,y,Math.max(2,r-3),48)],H-ha-1.6,H-ha+0.01,MAP_Z);
-    if(P.vgap>0.01)box(o,right?x-ro-P.vgap-0.6:x+ro-0.6,right?x-ro+0.6:x+ro+P.vgap+0.6,bt-0.1,bt+Math.min(4,ro),H-ha-1.6,H);});
+  const ds=parseAcc(P.vacc);
+  const wmax=Math.max(Wt,kf>1?Wt*kf:Wt);let xR=wmax/2+t,xL=-xR;const tubes=[];
+  ds.forEach((A,i)=>{const right=P.vside==='right'||(P.vside==='both'&&i%2===0);
+    const hw=A.round?A.d/2+c+t:Math.max(A.wf,A.wb)/2+c+t,hd=A.round?hw:A.h/2+c+t;
+    const x=right?xR+hw-0.4+P.vgap:xL-hw+0.4-P.vgap;if(right)xR=x+hw;else xL=x-hw;
+    const y=bt+hd-0.4,ha=Math.min(P.vha,H);tubes.push({x,y,hw,hd});
+    const S=(w,b,h,r)=>(A.round?circ(0,0,w/2,64):simpPoly(trapShape(w,b,h,r,96))).map(([u,v])=>[u+x,v+y]);
+    const rr0=A.round?0:Math.min(6,A.h/2);
+    const out=A.round?S(A.d+2*c+2*t):S(A.wf+2*c+2*t,A.wb+2*c+2*t,A.h+2*c+2*t,rr0+c+t);
+    const inn=A.round?S(A.d+2*c):S(A.wf+2*c,A.wb+2*c,A.h+2*c,rr0+c);
+    const lip=A.round?S(Math.max(4,A.d+2*c-6)):S(Math.max(4,A.wf+2*c-6),Math.max(4,A.wb+2*c-6),Math.max(4,A.h+2*c-6),Math.max(0.5,rr0+c-3));
+    extrude(o,out,[inn],H-ha,H,MAP_Z);
+    extrude(o,out,[lip],H-ha-1.6,H-ha+0.01,MAP_Z);
+    if(P.vgap>0.01)box(o,right?x-hw-P.vgap-0.6:x+hw-0.6,right?x-hw+0.6:x+hw+P.vgap+0.6,bt-0.1,bt+Math.min(4,hd),H-ha-1.6,H);});
   // bagplade
-  const x0=Math.min(xL,-Wt/2-t)-2,x1=Math.max(xR,Wt/2+t)+2,mt=P.vmount,stand=mt==='stand',zb=stand?-P.vleg:0;
+  const x0=Math.min(xL,-wmax/2-t)-2,x1=Math.max(xR,wmax/2+t)+2,mt=P.vmount,stand=mt==='stand',zb=stand?-P.vleg:0;
   const plate=[[x0,zb],[x1,zb],[x1,H],[x0,H]];
   let feats=[];
   if(mt==='screw'){const e=Math.max(P.vshd/2+3,8);for(const x of [x0+e,x1-e])for(const z of (H>4*e?[e,H-e]:[H/2]))feats.push(...screwFeats(x,z,P.vsd,P.vshd,bt,'s'+x+z));}
@@ -157,7 +186,7 @@ function buildVacHolder(P){
   // printes på hovedet (koppens top på pladen) – standeren printes som den står
   const print=stand?o:tf(o,(x,y,z)=>[x,-y,H-z]);
   // spøgelse: støvsugeren i koppen
-  const g=[],gs=(w,d,r,dy)=>sh(rectByAngle(w,d,r,N),dy);
+  const g=[],gs=(w,d,r,dy)=>sh(shp(w,d,r),dy);
   loftShell(g,[{pts:gs(P.vWn,P.vDn,Math.min(P.vR,Math.min(P.vWn,P.vDn)/2),cy),z:-15},{pts:gs(P.vW,P.vD,P.vR,cy),z:H},{pts:gs(P.vW,P.vD,P.vR,cy),z:H+220}],
     [{pts:gs(P.vWn*0.5,P.vDn*0.5,2,cy),z:-15},{pts:gs(P.vW*0.5,P.vD*0.5,2,cy),z:H},{pts:gs(P.vW*0.5,P.vD*0.5,2,cy),z:H+220}]);
   return {tris:print,view:o,ghost:g,warn,dims:[b.mx[0]-b.mn[0],b.mx[1]-b.mn[1],b.mx[2]-b.mn[2]],tubes,cy,skadis,ntube:ds.length,x0,x1,H,stand};
